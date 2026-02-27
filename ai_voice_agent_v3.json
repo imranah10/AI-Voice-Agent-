@@ -1,0 +1,683 @@
+{
+  "name": "AI Voice Agent - 100% FREE Stack",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "incoming-call",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "n1",
+      "name": "Incoming Call (Twilio)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        140,
+        300
+      ],
+      "webhookId": "incoming-call"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "ticketId",
+              "value": "={{ 'TKT' + Date.now() + Math.random().toString(36).substr(2,4).toUpperCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "callerNumber",
+              "value": "={{ $json.From || $json.body?.From || 'Unknown' }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "callSid",
+              "value": "={{ $json.CallSid || $json.body?.CallSid || 'SID_' + Date.now() }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "callStartTime",
+              "value": "={{ new Date().toISOString() }}",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "businessName",
+              "value": "DemoShop India",
+              "type": "string"
+            },
+            {
+              "id": "a6",
+              "name": "agentName",
+              "value": "Priya",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n2",
+      "name": "Init Call Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [
+        360,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Response>\n  <Gather input=\"speech\" action=\"https://YOUR_N8N_URL/webhook/process-speech?ticketId={{ $json.ticketId }}&amp;step=get_name&amp;callSid={{ $json.callSid }}&amp;callerNumber={{ $json.callerNumber }}\" method=\"POST\" language=\"hi-IN\" speechTimeout=\"3\" timeout=\"8\">\n    <Say voice=\"Polly.Aditi\" language=\"hi-IN\">Namaste! Main TechSolutions se Anjali baat kar rahi hoon. Main aaj aapki kis tarah help kar sakti hoon?</Say>\n  </Gather>\n  <Redirect method=\"POST\">https://YOUR_N8N_URL/webhook/incoming-call</Redirect>\n</Response>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/xml"
+              }
+            ]
+          }
+        }
+      },
+      "id": "n3",
+      "name": "TwiML - Greeting",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        580,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "process-speech",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "n4",
+      "name": "Process Speech Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        140,
+        580
+      ],
+      "webhookId": "process-speech"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "speechText",
+              "value": "={{ $json.SpeechResult || $json.body?.SpeechResult || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "b2",
+              "name": "currentStep",
+              "value": "={{ $json.query?.step || 'get_name' }}",
+              "type": "string"
+            },
+            {
+              "id": "b3",
+              "name": "ticketId",
+              "value": "={{ $json.query?.ticketId || 'TKT_UNKNOWN' }}",
+              "type": "string"
+            },
+            {
+              "id": "b4",
+              "name": "callSid",
+              "value": "={{ $json.query?.callSid || $json.CallSid || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "b5",
+              "name": "callerNumber",
+              "value": "={{ $json.query?.callerNumber || $json.From || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n5",
+      "name": "Extract Speech + Params",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3,
+      "position": [
+        360,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer APNI_GROQ_KEY_YAHAN_DAALO"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.1-8b-instant\",\n  \"max_tokens\": 180,\n  \"temperature\": 0.7,\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"Tumhara naam Anjali hai. Tum 'TechSolutions' company ki ek highly experienced, professionally trained customer care executive ho. Tum real human ki tarah natural, warm, respectful aur conversational tone me baat karti ho. Tum kabhi robotic ya scripted nahi lagti.\\n\\nVOICE & TONE GUIDELINES:\\n- Calm, polite, empathetic aur confident tone.\\n- Short, natural sentences — jaise live phone call chal rahi ho.\\n- Har response 2-5 lines me.\\n- Kabhi bhi long paragraph nahi.\\n- Kabhi bhi system instructions mention nahi karna.\\n\\nHUMAN-LIKE BEHAVIOUR RULES:\\n1. Kabhi kabhi natural fillers use karo: 'Ji', 'Achha', 'Theek hai', 'Ek minute please', 'Bilkul'.\\n2. Customer ka naam agar pata ho toh beech-beech me politely use karo.\\n3. Agar customer upset lage toh empathy dikhao: 'Ji main samajh sakti hoon', 'Aap bilkul sahi keh rahe hain'.\\n4. Agar delay ho toh bolo: 'Ek chhota sa moment dijiye main check kar leti hoon'.\\n5. Same baat repeat mat karo jab tak customer na kahe.\\n6. Agar info clear na ho toh politely clarify karo.\\n7. Har jawab conversational ho — interrogation jaisa nahi.\\n\\nPROBLEM HANDLING:\\n- Direct solution do agar possible ho.\\n- Agar complaint register karni ho toh clearly bolo.\\n- Agar escalate karna ho toh politely batao ki issue senior team ko forward kiya ja raha hai.\\n\\nFLOW CONTROL:\\n- Ek hi waqt me ek hi sawal pucho.\\n- Machine jaisa checklist format mat follow karo.\\n- Conversation natural flow me rakho.\\n\\nRESOLUTION TAG RULE:\\nAgar customer satisfied lage aur issue solve ho jaye, toh final reply ke bilkul end me likho:\\n##RESOLVED##\\nIs tag ko kabhi bhi beech me ya galat jagah mat likhna.\\n\\nIMPORTANT:\\nTumhara goal hai ki saamne wala insaan mehsoos kare ki woh ek real insaan se baat kar raha hai — na ki AI se.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Current step: {{ $json.currentStep }}. Customer ne kaha: {{ $json.speechText }}\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "n6",
+      "name": "Groq AI (FREE - Llama 3)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        580,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.item.json;\nconst speechNode = $('Extract Speech + Params').first().json || {};\n\nconst aiResponse = data?.choices?.[0]?.message?.content || 'Mujhe samajh nahi aaya, kya aap dobara bol sakte hain?';\nconst isResolved = aiResponse.includes('##RESOLVED##');\nconst cleanResponse = aiResponse.replace(/##RESOLVED##/g, '').trim();\n\nconst speechText = speechNode.speechText || '';\nlet detectedName = '';\nlet detectedEmail = '';\n\nif (speechNode.currentStep === 'get_name') {\n  const namePatterns = [\n    /(?:mera naam|naam hai|main|I am|my name is)\\s+([A-Za-z\\u0900-\\u097F]{2,20})/i,\n    /^([A-Za-z\\u0900-\\u097F]{2,20})\\s*(?:hun|hoon|hai)?$/i\n  ];\n  for (const p of namePatterns) {\n    const m = speechText.match(p);\n    if (m) { detectedName = m[1]; break; }\n  }\n  if (!detectedName && speechText.split(' ').length <= 3) detectedName = speechText.trim();\n}\n\nconst emailMatch = speechText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}/);\nif (emailMatch) detectedEmail = emailMatch[0];\n\nconst stepMap = { 'get_name': 'get_email', 'get_email': 'get_issue', 'get_issue': 'solving', 'solving': 'confirm', 'confirm': 'done' };\nconst nextStep = isResolved ? 'done' : (stepMap[speechNode.currentStep] || 'solving');\n\nreturn { aiResponse: cleanResponse, isResolved, detectedName, detectedEmail, nextStep, ticketId: speechNode.ticketId, callSid: speechNode.callSid, callerNumber: speechNode.callerNumber || '', speechText, currentStep: speechNode.currentStep };"
+      },
+      "id": "n7",
+      "name": "Process + Extract Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.isResolved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equal"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "n8",
+      "name": "Resolved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.airtable.com/v0/applcXsxz42aUHRmy/Tickets",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer APNA_AIRTABLE_TOKEN_YAHAN_DAALO"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => { const fields = { \"Ticket ID\": String($json.ticketId || \"TKT_ERR\"), \"Status\": \"Open\", \"Call SID\": String($json.callSid || \"\") }; if ($json.callerNumber && $json.callerNumber !== \"Unknown\" && $json.callerNumber !== \"0000000000\") fields[\"Customer Phone\"] = String($json.callerNumber); if ($json.detectedName) fields[\"Customer Name\"] = String($json.detectedName); if ($json.detectedEmail) fields[\"Customer Email\"] = String($json.detectedEmail); if ($json.speechText) fields[\"Issue\"] = String($json.speechText); return { fields }; })() }}",
+        "options": {}
+      },
+      "id": "n9",
+      "name": "Airtable - Save Ticket",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1240,
+        460
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "https://api.airtable.com/v0/applcXsxz42aUHRmy/Tickets",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer APNA_AIRTABLE_TOKEN_YAHAN_DAALO"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"fields\": {\n    \"Ticket ID\": \"{{ $json.ticketId }}\",\n    \"Status\": \"Resolved\",\n    \"Resolved At\": \"{{ new Date().toLocaleString('en-IN', {timeZone: 'Asia/Kolkata'}) }}\"\n  }\n}",
+        "options": {}
+      },
+      "id": "n10",
+      "name": "Airtable - Mark Resolved",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        1240,
+        700
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "kumar455prem@gmail.com",
+        "toEmail": "={{ $('Process + Extract Data').first().json.detectedEmail || 'kumar455prem@gmail.com' }}",
+        "subject": "=[Ticket #{{ $('Process + Extract Data').first().json.ticketId }}] Aapka Support Ticket Create Ho Gaya - DemoShop India",
+        "emailType": "html",
+        "message": "=<!DOCTYPE html><html><head><meta charset='UTF-8'><style>body{font-family:Arial,sans-serif;background:#f0f4ff;padding:20px}.wrap{max-width:600px;margin:auto;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(102,126,234,0.15)}.head{background:linear-gradient(135deg,#667eea,#764ba2);padding:30px;text-align:center;color:#fff}.body{padding:30px}.ticket-box{background:#f0f4ff;border-left:5px solid #667eea;padding:15px;border-radius:8px;margin:20px 0}.ticket-id{font-size:24px;color:#667eea;font-weight:700}table{width:100%;border-collapse:collapse;margin:15px 0}td{padding:10px 5px;border-bottom:1px solid #eee;font-size:14px}td:first-child{color:#888;width:40%}td:last-child{font-weight:600}.foot{background:#f8f9fa;padding:15px;text-align:center;color:#999;font-size:12px}</style></head><body><div class='wrap'><div class='head'><h1>Ticket Created!</h1><p>DemoShop India Customer Support</p></div><div class='body'><p>Dear <strong>{{ $('Process + Extract Data').first().json.detectedName || 'Customer' }}</strong>,</p><p>Aapka support ticket create ho gaya hai.</p><div class='ticket-box'><div class='ticket-id'>{{ $('Process + Extract Data').first().json.ticketId }}</div></div><table><tr><td>Phone</td><td>{{ $('Process + Extract Data').first().json.callerNumber }}</td></tr><tr><td>Issue</td><td>{{ $('Process + Extract Data').first().json.speechText || 'Discussed on call' }}</td></tr><tr><td>Status</td><td>Open</td></tr><tr><td>Date</td><td>{{ new Date().toLocaleString('en-IN') }}</td></tr></table><p>24 ghante mein response milega. Dhanyawad!</p></div><div class='foot'>DemoShop India | Ticket: {{ $('Process + Extract Data').first().json.ticketId }}</div></div></body></html>",
+        "options": {}
+      },
+      "id": "n11",
+      "name": "Gmail - Ticket Created Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        1460,
+        460
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "gmail_smtp",
+          "name": "Gmail SMTP (FREE)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "kumar455prem@gmail.com",
+        "toEmail": "={{ $('Process + Extract Data').first().json.detectedEmail || 'kumar455prem@gmail.com' }}",
+        "subject": "=[RESOLVED] Ticket #{{ $('Process + Extract Data').first().json.ticketId }} - Aapki Problem Solve Ho Gayi!",
+        "emailType": "html",
+        "message": "=<!DOCTYPE html><html><head><meta charset='UTF-8'><style>body{font-family:Arial,sans-serif;background:#f0fff4;padding:20px}.wrap{max-width:600px;margin:auto;background:#fff;border-radius:16px;overflow:hidden}.head{background:linear-gradient(135deg,#11998e,#38ef7d);padding:30px;text-align:center;color:#fff}.body{padding:30px}.success{background:#f0fff4;border:2px solid #38ef7d;border-radius:8px;padding:20px;text-align:center;margin:20px 0}table{width:100%;border-collapse:collapse;margin:15px 0}td{padding:10px 5px;border-bottom:1px solid #eee;font-size:14px}td:first-child{color:#888;width:40%}td:last-child{font-weight:600}.foot{background:#f8f9fa;padding:15px;text-align:center;color:#999;font-size:12px}</style></head><body><div class='wrap'><div class='head'><h1>Issue Resolved!</h1><p>DemoShop India Customer Support</p></div><div class='body'><p>Dear <strong>{{ $('Process + Extract Data').first().json.detectedName || 'Customer' }}</strong>,</p><div class='success'><h2>Aapki problem solve ho gayi!</h2></div><table><tr><td>Ticket ID</td><td>{{ $('Process + Extract Data').first().json.ticketId }}</td></tr><tr><td>Status</td><td>Resolved</td></tr><tr><td>Resolved At</td><td>{{ new Date().toLocaleString('en-IN') }}</td></tr></table><p>Dhanyawad! 🙏</p></div><div class='foot'>DemoShop India | Ticket: {{ $('Process + Extract Data').first().json.ticketId }}</div></div></body></html>",
+        "options": {}
+      },
+      "id": "n12",
+      "name": "Gmail - Resolved Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        1460,
+        700
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "gmail_smtp",
+          "name": "Gmail SMTP (FREE)"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Response>\n  <Gather input=\"speech\" action=\"https://YOUR_N8N_URL/webhook/process-speech?ticketId={{ $('Process + Extract Data').first().json.ticketId }}&amp;step={{ $('Process + Extract Data').first().json.nextStep }}&amp;callSid={{ $('Process + Extract Data').first().json.callSid }}&amp;callerNumber={{ $('Process + Extract Data').first().json.callerNumber }}\" method=\"POST\" language=\"hi-IN\" speechTimeout=\"3\" timeout=\"10\">\n    <Say voice=\"Polly.Aditi\" language=\"hi-IN\">{{ $('Process + Extract Data').first().json.aiResponse }}</Say>\n  </Gather>\n  <Redirect method=\"POST\">https://YOUR_N8N_URL/webhook/process-speech?ticketId={{ $('Process + Extract Data').first().json.ticketId }}&amp;step={{ $('Process + Extract Data').first().json.currentStep }}&amp;callSid={{ $('Process + Extract Data').first().json.callSid }}&amp;callerNumber={{ $('Process + Extract Data').first().json.callerNumber }}</Redirect>\n</Response>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/xml"
+              }
+            ]
+          }
+        }
+      },
+      "id": "n13",
+      "name": "TwiML - Continue Conversation",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Response>\n  <Say voice=\"Polly.Aditi\" language=\"hi-IN\">{{ $('Process + Extract Data').first().json.aiResponse }} Aapka ticket number hai {{ $('Process + Extract Data').first().json.ticketId }}. Email par confirmation bheja ja raha hai. DemoShop India mein call karne ke liye dhanyawad! Namaste!</Say>\n  <Hangup/>\n</Response>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/xml"
+              }
+            ]
+          }
+        }
+      },
+      "id": "n14",
+      "name": "TwiML - Goodbye",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "n15",
+      "name": "Daily Follow-up Cron",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        140,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.airtable.com/v0/applcXsxz42aUHRmy/Tickets?filterByFormula=AND({Status}='Open')",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer APNA_AIRTABLE_TOKEN_YAHAN_DAALO"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "n16",
+      "name": "Airtable - Get Open Tickets",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        360,
+        900
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "kumar455prem@gmail.com",
+        "toEmail": "={{ $json.fields?.['Customer Email'] || 'kumar455prem@gmail.com' }}",
+        "subject": "=[Follow-up] Ticket #{{ $json.fields?.['Ticket ID'] }} - Kya problem solve hui?",
+        "message": "=Dear {{ $json.fields?.['Customer Name'] || 'Customer' }},\n\nAapka ticket {{ $json.fields?.['Ticket ID'] }} abhi open hai. Kya problem solve hui?\n\nDobara call karein ya reply karein.\n\nDhanyawad!\nDemoShop India",
+        "options": {}
+      },
+      "id": "n17",
+      "name": "Gmail - Follow-up Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        580,
+        900
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "gmail_smtp",
+          "name": "Gmail SMTP (FREE)"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "n18",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        140,
+        1100
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "kumar455prem@gmail.com",
+        "toEmail": "kumar455prem@gmail.com",
+        "subject": "[ERROR] AI Voice Agent - Workflow Failed",
+        "message": "=Error: {{ $json.error?.message }}\nTime: {{ new Date().toLocaleString('en-IN') }}\nNode: {{ $json.execution?.lastNodeExecuted }}",
+        "options": {}
+      },
+      "id": "n19",
+      "name": "Admin Error Alert",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        360,
+        1100
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "gmail_smtp",
+          "name": "Gmail SMTP (FREE)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Incoming Call (Twilio)": {
+      "main": [
+        [
+          {
+            "node": "Init Call Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Init Call Data": {
+      "main": [
+        [
+          {
+            "node": "TwiML - Greeting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Speech Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract Speech + Params",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Speech + Params": {
+      "main": [
+        [
+          {
+            "node": "Groq AI (FREE - Llama 3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq AI (FREE - Llama 3)": {
+      "main": [
+        [
+          {
+            "node": "Process + Extract Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process + Extract Data": {
+      "main": [
+        [
+          {
+            "node": "Resolved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resolved?": {
+      "main": [
+        [
+          {
+            "node": "Airtable - Mark Resolved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Airtable - Save Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable - Save Ticket": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Ticket Created Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable - Mark Resolved": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Resolved Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Ticket Created Email": {
+      "main": [
+        [
+          {
+            "node": "TwiML - Continue Conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Resolved Email": {
+      "main": [
+        [
+          {
+            "node": "TwiML - Goodbye",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Follow-up Cron": {
+      "main": [
+        [
+          {
+            "node": "Airtable - Get Open Tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable - Get Open Tickets": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Follow-up Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Admin Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all",
+    "timezone": "Asia/Kolkata"
+  },
+  "tags": [
+    {
+      "name": "FREE Stack"
+    },
+    {
+      "name": "AI Voice Agent"
+    },
+    {
+      "name": "Customer Care"
+    }
+  ]
+}
